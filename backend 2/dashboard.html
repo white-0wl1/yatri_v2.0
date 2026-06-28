@@ -1,550 +1,1047 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YatriTech Real-Time Map</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YATRI </title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
+    :root {
+      --bg: #07111f;
+      --panel: rgba(13, 24, 41, 0.92);
+      --panel-2: rgba(16, 31, 51, 0.96);
+      --line: rgba(116, 167, 255, 0.18);
+      --text: #e8f3ff;
+      --muted: #86a5c3;
+      --accent: #55b5ff;
+      --accent-2: #4cc9f0;
+      --good: #2ed573;
+      --warn: #ffb703;
+      --bad: #ff5c7a;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
     }
-
+    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f7fa;
-      height: 100vh;
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(85, 181, 255, 0.16), transparent 32%),
+        linear-gradient(125deg, #040812 0%, var(--bg) 84%);
+      color: var(--text);
+      min-height: 100vh;
     }
-
-    .container {
-      display: flex;
-      height: 100vh;
-    }
-
+    a { color: inherit; }
+    button, input, select { font: inherit; }
+    .shell { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
     .sidebar {
-      width: 340px;
-      background: white;
-      border-right: 1px solid #ddd;
-      padding: 20px;
-      overflow-y: auto;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .sidebar h1 {
-      font-size: 22px;
-      margin-bottom: 5px;
-      color: #333;
-    }
-
-    .sidebar p {
-      font-size: 12px;
-      color: #999;
-      margin-bottom: 15px;
-    }
-
-    .status {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 16px;
-      background: #e8f5e9;
-      color: #2e7d32;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: bold;
-      margin-bottom: 20px;
-    }
-
-    .status.offline {
-      background: #ffebee;
-      color: #c62828;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      background: #2e7d32;
-      border-radius: 50%;
-      animation: pulse 1.5s infinite;
-    }
-
-    .status.offline .dot {
-      background: #c62828;
-      animation: none;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
-    }
-
-    .section {
-      margin-bottom: 20px;
-    }
-
-    .section-title {
-      font-size: 11px;
-      font-weight: bold;
-      color: #666;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 12px;
-    }
-
-    .card {
-      background: #f9f9f9;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-
-    .card.gps {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-    }
-
-    .row {
+      background: rgba(2, 8, 20, 0.8);
+      border-right: 1px solid var(--line);
+      padding: 24px 18px;
       display: flex;
-      justify-content: space-between;
-      font-size: 13px;
-      margin-bottom: 8px;
+      flex-direction: column;
+      gap: 16px;
+      backdrop-filter: blur(12px);
     }
-
-    .row:last-child {
-      margin-bottom: 0;
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .brand h1 { margin: 0; font-size: 1.2rem; }
+    .brand p { margin: 0; color: var(--muted); font-size: .92rem; }
+    .nav { display: grid; gap: 8px; }
+    .nav button {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 180ms ease, border-color 180ms ease;
     }
-
-    .label {
-      color: #999;
-      font-weight: 500;
+    .nav button.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px rgba(85,181,255,.22); }
+    .nav button:hover { transform: translateX(2px); }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      border-radius: 999px; padding: 8px 10px; font-size: .8rem; max-width: fit-content;
+      background: rgba(85,181,255,.15); border: 1px solid rgba(85,181,255,.24);
+      color: #bfe5ff;
     }
-
-    .card.gps .label {
-      color: rgba(255,255,255,0.8);
+    .status-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 10px var(--good); }
+    .main { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; }
+    .topbar h2 { margin: 0; font-size: 1.3rem; }
+    .topbar .actions { display: flex; gap: 10px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 16px;
     }
-
-    .value {
-      font-weight: bold;
-      color: #333;
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .metric { display: flex; flex-direction: column; gap: 6px; }
+    .metric .label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .12em; }
+    .metric .value { font-size: 1.3rem; font-weight: 700; }
+    .panel-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; }
+    #map { height: 420px; border-radius: 18px; overflow: hidden; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; }
+    th, td { padding: 10px 8px; font-size: .9rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; }
+    .pill { display: inline-flex; border-radius: 999px; padding: 5px 8px; font-size: .72rem; background: rgba(85,181,255,.12); color: #bfe5ff; }
+    form { display: grid; gap: 8px; }
+    input, select, button { max-width: 100%; border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--text); }
+    button { cursor: pointer; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #02131d; font-weight: 700; border: none; white-space: nowrap; }
+    button.secondary { background: rgba(255,255,255,.08); color: var(--text); border: 1px solid var(--line); }
+    button.danger { background: rgba(255,92,122,.16); color: #ffd1dc; border: 1px solid rgba(255,92,122,.32); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .table-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 144px; }
+    .table-action { min-width: 68px; padding: 8px 10px; font-size: .82rem; }
+    .motion-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .motion-stat { background: rgba(255,255,255,.035); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; }
+    .motion-stat .label { display: block; color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+    .motion-stat .value { font-size: 1.2rem; font-weight: 800; overflow-wrap: anywhere; }
+    .vehicle-stage { height: 260px; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(circle at 50% 18%, rgba(85,181,255,.16), rgba(255,255,255,.025) 58%); overflow: hidden; margin-bottom: 12px; }
+    .vehicle-stage canvas { width: 100%; height: 100%; display: block; }
+    .motion-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; color: var(--muted); font-size: .78rem; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+    .hidden { display: none !important; }
+    .toast { position: fixed; right: 18px; bottom: 18px; padding: 12px 14px; background: rgba(5, 12, 22, 0.95); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); z-index: 1000; }
+    .modal { position: fixed; inset: 0; background: rgba(2,8,20,.72); display: grid; place-items: center; padding: 20px; z-index: 2200; }
+    .modal-card { width: min(480px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 20px; box-shadow: var(--shadow); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .modal-actions button[type="button"] { background: rgba(255,255,255,.08); color: var(--text); }
+    #motionChart { width: 100%; height: 220px; display: block; background: rgba(255,255,255,.03); border-radius: 12px; border: 1px solid var(--line); }
+    .login-overlay { position: fixed; inset: 0; background: rgba(2, 8, 20, 0.9); display: grid; place-items: center; padding: 20px; z-index: 2000; }
+    .login-card { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 22px; } 
+    .login-card h3 { margin-top: 0; }
+    .muted { color: var(--muted); }
+    @media (max-width: 1180px) {
+      .shell { grid-template-columns: 240px 1fr; }
+      .panel-grid { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-
-    .card.gps .value {
-      color: white;
-      font-weight: bold;
+    @media (max-width: 860px) {
+      body { background: linear-gradient(125deg, #040812 0%, var(--bg) 84%); }
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; border-right: none; border-bottom: 1px solid var(--line); padding: 18px 14px; }
+      .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .nav button { text-align: center; }
+      .nav button:hover { transform: none; }
+      .main { padding: 16px 14px 24px; gap: 16px; }
+      .topbar { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .topbar .actions { width: 100%; flex-wrap: wrap; }
+      .topbar .actions button { flex: 1 1 140px; }
+      #map { height: min(420px, 62vh); }
     }
-
-    .sensor-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .sensor {
-      background: #f9f9f9;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      padding: 10px;
-      text-align: center;
-    }
-
-    .sensor-label {
-      font-size: 11px;
-      color: #999;
-      margin-bottom: 5px;
-      text-transform: uppercase;
-    }
-
-    .sensor-value {
-      font-size: 16px;
-      font-weight: bold;
-      color: #667eea;
-    }
-
-    .sensor-unit {
-      font-size: 10px;
-      color: #999;
-      margin-top: 2px;
-    }
-
-    .map-wrapper {
-      flex: 1;
-      position: relative;
-      background: white;
-    }
-
-    #map {
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-    }
-
-    .map-info {
-      position: absolute;
-      top: 20px;
-      right: 20px;
-      background: white;
-      padding: 15px 20px;
-      border-radius: 8px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-      z-index: 1000;
-      font-size: 12px;
-      display: none;
-    }
-
-    .map-info h3 {
-      font-size: 12px;
-      font-weight: bold;
-      margin-bottom: 10px;
-      color: #333;
-    }
-
-    .map-info p {
-      margin: 5px 0;
-      color: #666;
-    }
-
-    .map-info .val {
-      font-weight: bold;
-      color: #667eea;
-    }
-
-    .error {
-      background: #ffebee;
-      color: #c62828;
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 15px;
-      font-size: 12px;
-      display: none;
-    }
-
-    .stream {
-      max-height: 250px;
-      overflow-y: auto;
-      background: white;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      padding: 0;
-    }
-
-    .stream-item {
-      padding: 10px;
-      border-bottom: 1px solid #f0f0f0;
-      font-size: 11px;
-    }
-
-    .stream-item:last-child {
-      border-bottom: none;
-    }
-
-    .stream-time {
-      color: #667eea;
-      font-weight: bold;
-      margin-bottom: 3px;
-    }
-
-    .stream-data {
-      color: #666;
-      line-height: 1.5;
+    @media (max-width: 560px) {
+      .grid-4 { grid-template-columns: 1fr; }
+      .nav { grid-template-columns: 1fr; }
+      .card, .login-card, .modal-card { border-radius: 14px; padding: 14px; }
+      .brand h1 { font-size: 1.08rem; }
+      .metric .value { font-size: 1.12rem; overflow-wrap: anywhere; }
+      .toolbar button { flex: 1 1 100%; }
+      .motion-grid { grid-template-columns: 1fr; }
+      .vehicle-stage { height: 220px; }
+      table { min-width: 640px; }
+      th, td { padding: 9px 7px; font-size: .84rem; }
+      .toast { left: 12px; right: 12px; bottom: 12px; }
+      .modal { padding: 12px; }
+      .modal-actions { flex-direction: column-reverse; }
+      .modal-actions button { width: 100%; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Sidebar -->
-    <div class="sidebar">
-      <h1>🚗 YatriTech</h1>
-      <p>Real-Time Vehicle Tracking</p>
-      <div class="status" id="status">
-        <span class="dot"></span>
-        <span>Connecting...</span>
-      </div>
-
-      <div class="error" id="error"></div>
-
-      <!-- GPS -->
-      <div class="section">
-        <div class="section-title">📍 GPS Location</div>
-        <div class="card gps" id="gps-card">
-          <div class="row">
-            <span class="label">Latitude</span>
-            <span class="value">--</span>
-          </div>
-          <div class="row">
-            <span class="label">Longitude</span>
-            <span class="value">--</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Temperature -->
-      <div class="section">
-        <div class="section-title">🌡️ Temperature</div>
-        <div class="card">
-          <div class="row">
-            <span class="label">Current</span>
-            <span class="value" id="temp">-- °C</span>
-          </div>
-          <div class="row">
-            <span class="label">Time</span>
-            <span class="value" id="time">--</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Accelerometer -->
-      <div class="section">
-        <div class="section-title">⚡ Accelerometer (m/s²)</div>
-        <div class="sensor-grid">
-          <div class="sensor">
-            <div class="sensor-label">X</div>
-            <div class="sensor-value" id="accel-x">--</div>
-            <div class="sensor-unit">m/s²</div>
-          </div>
-          <div class="sensor">
-            <div class="sensor-label">Y</div>
-            <div class="sensor-value" id="accel-y">--</div>
-            <div class="sensor-unit">m/s²</div>
-          </div>
-          <div class="sensor">
-            <div class="sensor-label">Z</div>
-            <div class="sensor-value" id="accel-z">--</div>
-            <div class="sensor-unit">m/s²</div>
-          </div>
-          <div class="sensor">
-            <div class="sensor-label">Total</div>
-            <div class="sensor-value" id="accel-total">--</div>
-            <div class="sensor-unit">m/s²</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Gyroscope -->
-      <div class="section">
-        <div class="section-title">🔄 Gyroscope (°/s)</div>
-        <div class="sensor-grid">
-          <div class="sensor">
-            <div class="sensor-label">X</div>
-            <div class="sensor-value" id="gyro-x">--</div>
-            <div class="sensor-unit">°/s</div>
-          </div>
-          <div class="sensor">
-            <div class="sensor-label">Y</div>
-            <div class="sensor-value" id="gyro-y">--</div>
-            <div class="sensor-unit">°/s</div>
-          </div>
-          <div class="sensor">
-            <div class="sensor-label">Z</div>
-            <div class="sensor-value" id="gyro-z">--</div>
-            <div class="sensor-unit">°/s</div>
-          </div>
-          <div class="sensor">
-            <div class="sensor-label">Total</div>
-            <div class="sensor-value" id="gyro-total">--</div>
-            <div class="sensor-unit">°/s</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Data Stream -->
-      <div class="section">
-        <div class="section-title">📊 Live Stream</div>
-        <div class="stream" id="stream">
-          <div class="stream-item" style="text-align: center; color: #999;">Waiting for data...</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Map -->
-    <div class="map-wrapper">
-      <div id="map"></div>
-      <div class="map-info" id="map-info">
-        <h3>Current Location</h3>
-        <p>Latitude: <span class="val" id="map-lat">--</span></p>
-        <p>Longitude: <span class="val" id="map-lon">--</span></p>
-        <p style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #ddd;">
-          Temp: <span class="val" id="map-temp">-- °C</span>
-        </p>
-      </div>
+  <div class="login-overlay hidden" id="loginOverlay">
+    <div class="login-card">
+      <h3>Secure Sign In</h3>
+      <p class="muted">Use the admin credentials configured in the backend environment.</p>
+      <form id="loginForm">
+        <input id="email" type="email" placeholder="Email" value="admin@yatri.local" />
+        <input id="password" type="password" placeholder="Password" value="ChangeMe123!" />
+        <button type="submit">Connect</button>
+      </form>
+      <p id="loginError" class="muted" style="margin-top: 10px; color: #ff9cbc;"></p>
     </div>
   </div>
 
+  <div id="rfidModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="rfidModalTitle">New RFID card detected</h3>
+      <p class="muted" id="rfidModalHint">Save the card with the rider details and route information.</p>
+      <form id="rfidPromptForm">
+        <input id="promptUid" placeholder="RFID UID" required />
+        <input id="promptName" placeholder="Full Name" required />
+        <input id="promptBus" placeholder="Bus No / Route" />
+        <input id="promptStudent" placeholder="Student ID" />
+        <input id="promptPhone" placeholder="Parent Number" />
+        <div class="modal-actions">
+          <button type="button" id="rfidModalCancel">Cancel</button>
+          <button type="submit">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="status-pill" id="connectionBadge">connecting</div>
+        <h1>YATRI Command Center</h1>
+        <p>GPS • RFID • IMU • Attendance</p>
+      </div>
+      <div class="nav">
+        <button class="active" data-view="dashboard">Dashboard</button>
+        <button data-view="map">Live Map</button>
+        <button data-view="rfid">RFID Management</button>
+        <button data-view="attendance">Attendance</button>
+        <button data-view="motion">Motion Analytics</button>
+        <button data-view="devices">Devices</button>
+      </div>
+      <div class="card">
+        <div class="metric"><span class="label">Current Device</span><div class="value" id="sidebarDevice">--</div></div>
+        <div class="metric" style="margin-top: 10px;"><span class="label">Vehicle Status</span><div class="value" id="sidebarStatus">--</div></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h2 id="pageTitle">Dashboard</h2>
+          <div class="muted" id="pageSub">Live IoT telemetry overview</div>
+        </div>
+        <div class="actions">
+          <button id="refreshBtn">Refresh</button>
+          <button id="logoutBtn">Logout</button>
+        </div>
+      </div>
+
+      <!-- System Status Panel -->
+      <div class="card" style="background: linear-gradient(135deg, rgba(85,181,255,.1) 0%, rgba(76,201,240,.05) 100%); border-color: rgba(85,181,255,.2); padding: 12px; margin-bottom: 16px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; font-size: 13px;">
+          <div><span class="label">Backend</span><div id="statusBackend" style="color: var(--good); font-weight: 600;">✓ Connected</div></div>
+          <div><span class="label">MQTT</span><div id="statusMqtt" style="color: var(--warn); font-weight: 600;">● Connecting...</div></div>
+          <div><span class="label">Socket.IO</span><div id="statusSocket" style="color: var(--warn); font-weight: 600;">● Connecting...</div></div>
+          <div><span class="label">Data Received</span><div id="statusData" style="color: var(--bad); font-weight: 600;">✗ Waiting</div></div>
+          <div style="cursor: pointer; text-decoration: underline; color: var(--muted);" onclick="fetch('/api/diagnostics').then(r=>r.json()).then(d=>alert(JSON.stringify(d, null, 2)))">📊 Diagnostics</div>
+        </div>
+      </div>
+
+      <section id="dashboardSection">
+        <div class="grid-4">
+          <div class="card metric"><span class="label">Devices Online</span><div class="value" id="metricDevices">0</div></div>
+          <div class="card metric"><span class="label">GPS Fix</span><div class="value" id="metricGps">0</div></div>
+          <div class="card metric"><span class="label">Total Users</span><div class="value" id="metricUsers">0</div></div>
+          <div class="card metric"><span class="label">Today's Attendance</span><div class="value" id="metricAttendance">0</div></div>
+        </div>
+        <div class="panel-grid" style="margin-top: 16px;">
+          <div class="card">
+            <h3>Live Event Feed</h3>
+            <div id="eventFeed" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <h3>System Health</h3>
+            <div id="healthFeed"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="mapSection" class="hidden">
+        <div class="panel-grid">
+          <div class="card">
+            <div id="map"></div>
+          </div>
+          <div class="card">
+            <h3>Live Position</h3>
+            <div class="metric" style="margin-top: 10px;"><span class="label">Latitude</span><div class="value" id="mapLat">--</div></div>
+            <div class="metric" style="margin-top: 10px;"><span class="label">Longitude</span><div class="value" id="mapLon">--</div></div>
+            <div class="metric" style="margin-top: 10px;"><span class="label">Speed</span><div class="value" id="mapSpeed">--</div></div>
+            <div class="metric" style="margin-top: 10px;"><span class="label">Satellites</span><div class="value" id="mapSats">--</div></div>
+            <div class="metric" style="margin-top: 10px;"><span class="label">Altitude</span><div class="value" id="mapAlt">--</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="rfidSection" class="hidden">
+        <div class="panel-grid">
+          <div class="card">
+            <h3>Register / Update RFID User</h3>
+            <form id="rfidForm">
+              <input id="rfidUid" placeholder="RFID UID" required />
+              <input id="rfidName" placeholder="Full Name" />
+              <input id="rfidBus" placeholder="Bus No / Route" />
+              <input id="rfidStudent" placeholder="Student ID" />
+              <input id="rfidPhone" placeholder="Parent Number" />
+              <button type="submit">Save RFID Profile</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Known RFID Profiles</h3>
+            <div id="rfidTable"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="attendanceSection" class="hidden">
+        <div class="card">
+          <h3>Attendance Records</h3>
+          <div class="table-wrap" id="attendanceTable"></div>
+        </div>
+      </section>
+
+      <section id="motionSection" class="hidden">
+        <div class="panel-grid">
+          <div class="card">
+            <h3>Safety Motion Overview</h3>
+            <div class="motion-grid" id="motionStats"></div>
+            <div id="motionTable"></div>
+          </div>
+          <div class="card">
+            <h3>3D Vehicle Attitude</h3>
+            <div class="vehicle-stage" id="vehicle3d"></div>
+            <div id="imuSnapshot"></div>
+            <h3 style="margin-top: 12px;">MPU Trend</h3>
+            <canvas id="motionChart" width="620" height="220"></canvas>
+            <div class="motion-legend">
+              <span><i class="legend-dot" style="background:#55b5ff"></i>Accel magnitude</span>
+              <span><i class="legend-dot" style="background:#2ed573"></i>Gyro magnitude</span>
+              <span><i class="legend-dot" style="background:#ffb703"></i>Smoothed motion</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="devicesSection" class="hidden">
+        <div class="card">
+          <h3>Device Management</h3>
+          <div id="devicesTable"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/socket.io/socket.io.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    const API_URL = 'http://localhost:3000/api';
+    const token = localStorage.getItem('yatriToken') || null;
+    let socket = null;
     let map = null;
     let marker = null;
     let polyline = null;
-    let locationHistory = [];
+    let routePoints = [];
+    let lastKnownPoint = null;
+    let state = {};
+    let pendingRfid = null;
+    let vehicleScene = null;
 
-    // Initialize map on page load
-    window.addEventListener('load', () => {
-      console.log('Initializing map...');
-      
-      // Create map
-      map = L.map('map').setView([27.7172, 85.3240], 13);
-      console.log('✓ Map created');
+    const sections = {
+      dashboard: document.getElementById('dashboardSection'),
+      map: document.getElementById('mapSection'),
+      rfid: document.getElementById('rfidSection'),
+      attendance: document.getElementById('attendanceSection'),
+      motion: document.getElementById('motionSection'),
+      devices: document.getElementById('devicesSection')
+    };
 
-      // Add tiles
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap',
-        maxZoom: 19
-      }).addTo(map);
-      console.log('✓ Tiles loaded');
-
-      // Add polyline
-      polyline = L.polyline([], {
-        color: '#667eea',
-        weight: 3,
-        opacity: 0.7
-      }).addTo(map);
-      console.log('✓ Polyline added');
-      console.log('✓ Map ready!');
-
-      // Start fetching data
-      fetchData();
-      setInterval(fetchData, 2000);
+    document.querySelectorAll('.nav button').forEach((button) => {
+      button.addEventListener('click', () => {
+        console.log('Clicked view:', button.getAttribute('data-view'));
+        document.querySelectorAll('.nav button').forEach((entry) => entry.classList.remove('active'));
+        button.classList.add('active');
+        const view = button.getAttribute('data-view');
+        
+        // Hide all sections
+        Object.values(sections).forEach((el) => {
+          if (el) el.classList.add('hidden');
+        });
+        
+        // Show selected section
+        if (sections[view]) {
+          sections[view].classList.remove('hidden');
+        }
+        
+        document.getElementById('pageTitle').textContent = button.textContent;
+        document.getElementById('pageSub').textContent = `Viewing ${button.textContent.toLowerCase()}`;
+        if (view === 'map' && map) {
+          setTimeout(() => {
+            map.invalidateSize();
+            if (state.latest) renderMap(state.latest);
+          }, 180);
+        }
+      });
     });
 
-    // Fetch data
-    async function fetchData() {
+    document.getElementById('refreshBtn').addEventListener('click', loadAll);
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem('yatriToken');
+      document.getElementById('loginOverlay').classList.remove('hidden');
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const errorEl = document.getElementById('loginError');
+      const submitBtn = document.querySelector('#loginForm button[type="submit"]');
+      
+      errorEl.textContent = 'Connecting...';
+      submitBtn.disabled = true;
+      
       try {
-        const res = await fetch(`${API_URL}/latest`);
-        const data = await res.json();
-
-        if (data.timestamp) {
-          updateUI(data);
-          updateMap(data.gps.lat, data.gps.lon);
-          setStatus(true);
-        } else {
-          setStatus(false);
-        }
-      } catch (err) {
-        console.error('Error:', err);
-        setStatus(false);
-        showError('Cannot connect to backend on localhost:3000');
-      }
-    }
-
-    // Update UI
-    function updateUI(data) {
-      const time = new Date(data.timestamp).toLocaleTimeString();
-      const lat = data.gps.lat;
-      const lon = data.gps.lon;
-      const temp = data.sensors.temp;
-      const ax = data.imu.accel.x;
-      const ay = data.imu.accel.y;
-      const az = data.imu.accel.z;
-      const gx = data.imu.gyro.x;
-      const gy = data.imu.gyro.y;
-      const gz = data.imu.gyro.z;
-
-      // GPS Card
-      document.getElementById('gps-card').innerHTML = `
-        <div class="row">
-          <span class="label">Latitude</span>
-          <span class="value">${lat.toFixed(6)}</span>
-        </div>
-        <div class="row">
-          <span class="label">Longitude</span>
-          <span class="value">${lon.toFixed(6)}</span>
-        </div>
-      `;
-
-      // Temperature
-      document.getElementById('temp').textContent = temp.toFixed(1) + ' °C';
-      document.getElementById('time').textContent = time;
-
-      // Accelerometer
-      const accelTotal = Math.sqrt(ax*ax + ay*ay + az*az);
-      document.getElementById('accel-x').textContent = ax.toFixed(2);
-      document.getElementById('accel-y').textContent = ay.toFixed(2);
-      document.getElementById('accel-z').textContent = az.toFixed(2);
-      document.getElementById('accel-total').textContent = accelTotal.toFixed(2);
-
-      // Gyroscope
-      const gyroTotal = Math.sqrt(gx*gx + gy*gy + gz*gz);
-      document.getElementById('gyro-x').textContent = gx.toFixed(1);
-      document.getElementById('gyro-y').textContent = gy.toFixed(1);
-      document.getElementById('gyro-z').textContent = gz.toFixed(1);
-      document.getElementById('gyro-total').textContent = gyroTotal.toFixed(1);
-
-      // Map info
-      document.getElementById('map-info').style.display = 'block';
-      document.getElementById('map-lat').textContent = lat.toFixed(6);
-      document.getElementById('map-lon').textContent = lon.toFixed(6);
-      document.getElementById('map-temp').textContent = temp.toFixed(1) + ' °C';
-
-      // Data stream
-      fetch(`${API_URL}/history`)
-        .then(r => r.json())
-        .then(history => {
-          let html = '';
-          history.slice(0, 10).forEach(item => {
-            const t = new Date(item.timestamp).toLocaleTimeString();
-            const aTotal = Math.sqrt(item.imu.accel.x**2 + item.imu.accel.y**2 + item.imu.accel.z**2);
-            html += `
-              <div class="stream-item">
-                <div class="stream-time">${t}</div>
-                <div class="stream-data">
-                  📍 ${item.gps.lat.toFixed(5)}, ${item.gps.lon.toFixed(5)}<br>
-                  🌡️ ${item.sensors.temp.toFixed(1)}°C | ⚡ ${aTotal.toFixed(2)} m/s²
-                </div>
-              </div>
-            `;
-          });
-          document.getElementById('stream').innerHTML = html;
+        console.log('Attempting login for:', email);
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
         });
-    }
-
-    // Update map
-    function updateMap(lat, lon) {
-      if (!map) return;
-
-      // Add marker
-      if (marker) {
-        marker.setLatLng([lat, lon]);
-      } else {
-        marker = L.marker([lat, lon], {
-          icon: L.divIcon({
-            html: '<div style="width:40px;height:40px;background:linear-gradient(135deg,#667eea,#764ba2);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:20px;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.2)">🚗</div>',
-            iconSize: [40, 40],
-            iconAnchor: [20, 20]
-          })
-        }).addTo(map);
+        
+        console.log('Response status:', response.status);
+        const body = await response.json();
+        console.log('Response body:', body);
+        
+        if (!response.ok) {
+          throw new Error(body.error || `Login failed with status ${response.status}`);
+        }
+        
+        if (!body.accessToken) {
+          throw new Error('No access token received from server');
+        }
+        
+        localStorage.setItem('yatriToken', body.accessToken);
+        if (body.refreshToken) {
+          localStorage.setItem('yatriRefreshToken', body.refreshToken);
+        }
+        
+        console.log('Login successful, hiding overlay');
+        document.getElementById('loginOverlay').classList.add('hidden');
+        document.getElementById('loginError').textContent = '';
+        
+        setTimeout(() => {
+          connectSocket();
+          loadAll();
+        }, 100);
+      } catch (error) {
+        console.error('Login error:', error);
+        errorEl.textContent = '❌ ' + error.message;
+        submitBtn.disabled = false;
       }
+    });
 
-      // Add to polyline
-      locationHistory.push([lat, lon]);
-      if (locationHistory.length > 100) locationHistory.shift();
-      polyline.setLatLngs(locationHistory);
+    document.getElementById('rfidForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = document.getElementById('rfidForm');
+      const editUid = form.dataset.editUid || null;
+      const payload = {
+        uid: document.getElementById('rfidUid').value.trim(),
+        name: document.getElementById('rfidName').value.trim(),
+        studentId: document.getElementById('rfidStudent').value.trim(),
+        phone: document.getElementById('rfidPhone').value.trim(),
+        busNo: document.getElementById('rfidBus') ? document.getElementById('rfidBus').value.trim() : ''
+      };
+      let response;
+      if (editUid) {
+        response = await fetch(`/api/rfid/users/${encodeURIComponent(editUid)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('yatriToken')}` },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        response = await fetch('/api/rfid/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('yatriToken')}` },
+          body: JSON.stringify(payload)
+        });
+      }
+      const body = await response.json();
+      if (response.ok) {
+        showToast(editUid ? 'RFID profile updated' : 'RFID profile saved');
+        form.reset();
+        delete form.dataset.editUid;
+        loadAll();
+      } else {
+        showToast(body.error || 'Unable to save');
+      }
+    });
 
-      // Pan to location
-      map.panTo([lat, lon]);
+    document.getElementById('rfidModalCancel').addEventListener('click', hideRfidModal);
+
+    document.getElementById('rfidPromptForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!pendingRfid) return;
+      const payload = {
+        uid: pendingRfid.uid,
+        name: document.getElementById('promptName').value.trim(),
+        busNo: document.getElementById('promptBus').value.trim(),
+        studentId: document.getElementById('promptStudent').value.trim(),
+        phone: document.getElementById('promptPhone').value.trim()
+      };
+      const response = await fetch('/api/rfid/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('yatriToken')}` },
+        body: JSON.stringify(payload)
+      });
+      const body = await response.json();
+      if (response.ok) {
+        showToast('RFID card saved');
+        hideRfidModal();
+        loadAll();
+      } else {
+        showToast(body.error || 'Unable to save RFID card');
+      }
+    });
+
+    function connectSocket() {
+      console.log('🔌 Connecting to Socket.IO');
+      socket = io({ autoConnect: true });
+      
+      const colors = {
+        good: '#2ed573',
+        bad: '#ff5c7a',
+        warn: '#ffb703'
+      };
+      
+      socket.on('connect', () => {
+        console.log('✓ Socket.IO connected:', socket.id);
+        document.getElementById('statusSocket').textContent = '✓ Connected';
+        document.getElementById('statusSocket').style.color = colors.good;
+        setConnectionStatus('online');
+      });
+      
+      socket.on('disconnect', () => {
+        console.log('✗ Socket.IO disconnected');
+        document.getElementById('statusSocket').textContent = '✗ Disconnected';
+        document.getElementById('statusSocket').style.color = colors.bad;
+        setConnectionStatus('offline');
+      });
+      
+      socket.on('connect_error', (error) => {
+        console.error('Socket.IO error:', error);
+        document.getElementById('statusSocket').textContent = '✗ Error';
+        document.getElementById('statusSocket').style.color = colors.bad;
+      });
+
+      socket.on('mqtt-status', (payload) => {
+        const mqttStatus = document.getElementById('statusMqtt');
+        if (payload.connected) {
+          mqttStatus.textContent = '✓ Connected';
+          mqttStatus.style.color = colors.good;
+          console.log('✓ MQTT Connected');
+        } else {
+          mqttStatus.textContent = '✗ ' + (payload.error || 'Disconnected');
+          mqttStatus.style.color = colors.bad;
+          console.error('✗ MQTT Error:', payload.error);
+        }
+      });
+      
+      socket.on('notification', (payload) => {
+        console.log('📬 Notification:', payload);
+        showToast(payload.message || JSON.stringify(payload));
+      });
+
+      socket.on('rfid-detected', (payload) => {
+        if (!payload?.uid) return;
+        pendingRfid = { uid: payload.uid };
+        document.getElementById('promptUid').value = payload.uid;
+        document.getElementById('promptName').value = '';
+        document.getElementById('promptBus').value = '';
+        document.getElementById('promptStudent').value = '';
+        document.getElementById('promptPhone').value = '';
+        document.getElementById('rfidModalTitle').textContent = 'New RFID card detected';
+        document.getElementById('rfidModalHint').textContent = 'Save the card with the rider details and route information.';
+        document.getElementById('rfidModal').classList.remove('hidden');
+      });
+
+      socket.on('attendance', (payload) => {
+        if (payload?.name || payload?.uid) {
+          showToast(`Attendance recorded for ${payload.name || payload.uid}`);
+        }
+      });
+      
+      socket.on('snapshot', (snapshot) => {
+        console.log('📸 Snapshot received:', snapshot);
+        state = snapshot || {};
+        if (snapshot.latest && snapshot.latest.device_id) {
+          document.getElementById('statusData').textContent = '✓ Live Data';
+          document.getElementById('statusData').style.color = colors.good;
+        }
+        render(snapshot);
+      });
+      
+      socket.on('telemetry', (payload) => {
+        console.log('📡 Telemetry:', payload);
+        state.latest = payload;
+        document.getElementById('statusData').textContent = '✓ Live Data';
+        document.getElementById('statusData').style.color = colors.good;
+        renderTelemetry(payload);
+      });
     }
 
-    // Set status
-    function setStatus(connected) {
-      const el = document.getElementById('status');
-      if (connected) {
-        el.className = 'status';
-        el.innerHTML = '<span class="dot"></span><span>🟢 Live</span>';
-      } else {
-        el.className = 'status offline';
-        el.innerHTML = '<span class="dot"></span><span>🔴 Offline</span>';
+    function renderTelemetry(payload) {
+      if (!payload) return;
+      state = {
+        ...state,
+        latest: payload,
+        status: {
+          ...(state.status || {}),
+          vehicleStatus: payload.vehicle_status || (state.status && state.status.vehicleStatus) || 'UNKNOWN',
+          lastSeen: payload.received_at || (state.status && state.status.lastSeen) || null,
+          mqttConnected: state.status?.mqttConnected ?? true
+        }
+      };
+      render(state);
+    }
+
+    async function loadAll() {
+      console.log('Loading data from API...');
+      
+      try {
+        const [summaryRes, attendanceRes, rfidRes, devicesRes, motionRes] = await Promise.all([
+          fetch('/api/dashboard/summary'),
+          fetch('/api/attendance'),
+          fetch('/api/rfid/users'),
+          fetch('/api/devices'),
+          fetch('/api/motion/events')
+        ]);
+        
+        console.log('Summary:', summaryRes.status);
+        console.log('Attendance:', attendanceRes.status);
+        console.log('RFID:', rfidRes.status);
+        console.log('Devices:', devicesRes.status);
+        console.log('Motion:', motionRes.status);
+        
+        const summary = await summaryRes.json();
+        const attendance = await attendanceRes.json();
+        const rfid = await rfidRes.json();
+        const devices = await devicesRes.json();
+        const motion = await motionRes.json();
+        
+        console.log('Summary data:', summary);
+        console.log('Attendance data:', attendance);
+        console.log('RFID data:', rfid);
+        console.log('Devices data:', devices);
+        console.log('Motion data:', motion);
+        
+        state = { ...summary, attendance: Array.isArray(attendance) ? attendance : [], rfid: Array.isArray(rfid) ? rfid : [], devices: Array.isArray(devices) ? devices : [], motion: Array.isArray(motion) ? motion : [], imuHistory: Array.isArray(summary.imuHistory) ? summary.imuHistory : [] };
+        console.log('State after merge:', state);
+        render(state);
+      } catch (error) {
+        console.error('Error loading data:', error);
+        showToast('Error loading data: ' + error.message);
       }
     }
 
-    // Show error
-    function showError(msg) {
-      const el = document.getElementById('error');
-      el.textContent = '⚠️ ' + msg;
-      el.style.display = 'block';
+    function render(snapshot) {
+      console.log('Rendering snapshot:', snapshot);
+      const latest = snapshot.latest || {};
+      const status = snapshot.status || {};
+      const gps = latest.gps || {};
+      const imu = latest.imu || {};
+      
+      try {
+        setConnectionStatus(status.mqttConnected ? 'online' : 'offline');
+      } catch (e) { console.error('Error setting connection:', e); }
+      
+      try {
+        document.getElementById('metricDevices').textContent = snapshot.devices?.length || 0;
+      } catch (e) { console.error('Error setting devices metric:', e); }
+      try {
+        document.getElementById('metricGps').textContent = gps.fix ? 'Yes' : 'Waiting';
+      } catch (e) { console.error('Error setting GPS metric:', e); }
+      try {
+        document.getElementById('metricUsers').textContent = snapshot.users?.length || 0;
+      } catch (e) { console.error('Error setting users metric:', e); }
+      try {
+        document.getElementById('metricAttendance').textContent = Array.isArray(snapshot.attendance) ? snapshot.attendance.length : 0;
+      } catch (e) { console.error('Error setting attendance metric:', e); }
+      try {
+        document.getElementById('sidebarDevice').textContent = latest.device_name || latest.device_id || '--';
+      } catch (e) { console.error('Error setting sidebar device:', e); }
+      try {
+        document.getElementById('sidebarStatus').textContent = status.vehicleStatus || '--';
+      } catch (e) { console.error('Error setting sidebar status:', e); }
+      try {
+        document.getElementById('mapLat').textContent = gps.lat != null ? gps.lat.toFixed(5) : '--';
+      } catch (e) { console.error('Error setting map lat:', e); }
+      try {
+        document.getElementById('mapLon').textContent = gps.lon != null ? gps.lon.toFixed(5) : '--';
+      } catch (e) { console.error('Error setting map lon:', e); }
+      try {
+        document.getElementById('mapSpeed').textContent = gps.speed_kmph != null ? `${gps.speed_kmph.toFixed(1)} km/h` : '--';
+      } catch (e) { console.error('Error setting map speed:', e); }
+      try {
+        document.getElementById('mapSats').textContent = gps.satellites ?? '--';
+      } catch (e) { console.error('Error setting map sats:', e); }
+      try {
+        document.getElementById('mapAlt').textContent = gps.altitude_m != null ? `${gps.altitude_m.toFixed(1)} m` : '--';
+      } catch (e) { console.error('Error setting map alt:', e); }
+      
+      try { renderEvents(snapshot.alerts || []); } catch (e) { console.error('Error rendering events:', e); }
+      try { renderHealth(snapshot.latest || {}); } catch (e) { console.error('Error rendering health:', e); }
+      try { renderRfid(snapshot.rfid || []); } catch (e) { console.error('Error rendering rfid:', e); }
+      try { renderAttendance(snapshot.attendance || []); } catch (e) { console.error('Error rendering attendance:', e); }
+      try { renderMotion(snapshot.motion || []); } catch (e) { console.error('Error rendering motion:', e); }
+      try { renderDevices(snapshot.devices || []); } catch (e) { console.error('Error rendering devices:', e); }
+      try { renderMap(latest); } catch (e) { console.error('Error rendering map:', e); }
     }
+
+    function renderEvents(events) {
+      try {
+        const eventEl = document.getElementById('eventFeed');
+        if (!eventEl) return;
+        if (!Array.isArray(events) || !events.length) {
+          eventEl.innerHTML = '<div class="muted">No events yet.</div>';
+          return;
+        }
+        eventEl.innerHTML = `<table><tbody>${events.slice(0, 8).map((event) => `<tr><td>${event.type || 'event'}</td><td>${new Date(event.timestamp || Date.now()).toLocaleString()}</td></tr>`).join('')}</tbody></table>`;
+      } catch (e) { console.error('renderEvents error:', e); }
+    }
+
+    function renderHealth(latest) {
+      try {
+        const healthEl = document.getElementById('healthFeed');
+        if (!healthEl) return;
+        const health = latest?.component_status || {};
+        healthEl.innerHTML = Object.entries(health).length ? Object.entries(health).map(([key, value]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${key}</span><span class="pill">${value}</span></div>`).join('') : '<div class="muted">No health data.</div>';
+      } catch (e) { console.error('renderHealth error:', e); }
+    }
+
+    function renderRfid(rfid) {
+      try {
+        const rfidEl = document.getElementById('rfidTable');
+        if (!rfidEl) return;
+        const rows = Array.isArray(rfid) ? rfid : (rfid?.cards || []);
+        rfidEl.innerHTML = rows.length ? `<div class="toolbar"><button id="rfidRefreshBtn">Refresh Profiles</button></div><div class="table-wrap"><table><thead><tr><th>UID</th><th>Name</th><th>Student ID</th><th>Bus</th><th>Last Seen</th><th>Actions</th></tr></thead><tbody>${rows.slice(0, 200).map((entry) => `<tr><td>${entry.uid || ''}</td><td>${entry.name || entry.fullName || ''}</td><td>${entry.studentId || ''}</td><td>${entry.busNo || ''}</td><td>${entry.lastSeen ? new Date(entry.lastSeen).toLocaleString() : '—'}</td><td><div class="table-actions"><button class="edit-rfid table-action secondary" data-uid="${entry.uid || ''}">Edit</button><button class="delete-rfid table-action danger" data-uid="${entry.uid || ''}">Delete</button></div></td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">No RFID profiles yet.</div>';
+        const refreshBtn = rfidEl.querySelector('#rfidRefreshBtn');
+        if (refreshBtn) refreshBtn.addEventListener('click', loadAll);
+        rfidEl.querySelectorAll('.edit-rfid').forEach((button) => {
+          button.addEventListener('click', async () => {
+            const uid = button.getAttribute('data-uid');
+            if (!uid) return;
+            const entry = rows.find((r) => r.uid === uid) || {};
+            document.getElementById('rfidUid').value = entry.uid || '';
+            document.getElementById('rfidName').value = entry.name || entry.fullName || '';
+            document.getElementById('rfidStudent').value = entry.studentId || '';
+            document.getElementById('rfidPhone').value = entry.phone || '';
+            if (!document.getElementById('rfidBus')) {
+              const busInput = document.createElement('input');
+              busInput.id = 'rfidBus';
+              busInput.placeholder = 'Bus No / Route';
+              document.getElementById('rfidForm').insertBefore(busInput, document.getElementById('rfidForm').querySelector('button'));
+            }
+            document.getElementById('rfidBus').value = entry.busNo || '';
+            const form = document.getElementById('rfidForm');
+            form.dataset.editUid = uid;
+            showToast('Editing RFID profile ' + uid);
+          });
+        });
+        rfidEl.querySelectorAll('.delete-rfid').forEach((button) => {
+          button.addEventListener('click', async () => {
+            const uid = button.getAttribute('data-uid');
+            if (!uid) return;
+            const response = await fetch(`/api/rfid/users/${encodeURIComponent(uid)}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${localStorage.getItem('yatriToken')}` }
+            });
+            if (response.ok) {
+              showToast('RFID profile deleted');
+              loadAll();
+            } else {
+              showToast('Unable to delete RFID profile');
+            }
+          });
+        });
+      } catch (e) { console.error('renderRfid error:', e); }
+    }
+
+    function renderAttendance(records) {
+      try {
+        const attEl = document.getElementById('attendanceTable');
+        if (!attEl) return;
+        const recs = Array.isArray(records) ? records : [];
+        if (!recs.length) {
+          attEl.innerHTML = '<div class="muted">No attendance records yet.</div>';
+          return;
+        }
+        attEl.innerHTML = `<div class="toolbar"><button id="deleteSelectedAtt" class="danger">Delete Selected</button><button id="refreshAttendance">Refresh</button></div><div class="table-wrap"><table><thead><tr><th><input id="attSelectAll" type="checkbox" /></th><th>Name</th><th>UID</th><th>Date</th><th>Bus No</th><th>Student ID</th><th>Latitude</th><th>Longitude</th></tr></thead><tbody>${recs.slice(0, 200).map((entry) => {
+          const rowId = String(entry.id || entry._id || entry.attendanceId || '');
+          return `<tr data-id="${rowId}"><td><input class="att-check" type="checkbox" data-id="${rowId}" /></td><td>${entry.name || '—'}</td><td>${entry.uid || '—'}</td><td>${entry.timestamp ? new Date(entry.timestamp).toLocaleString() : '—'}</td><td>${entry.busNo || ''}</td><td>${entry.studentId || ''}</td><td>${entry.latitude != null ? (entry.latitude.toFixed ? entry.latitude.toFixed(6) : entry.latitude) : '—'}</td><td>${entry.longitude != null ? (entry.longitude.toFixed ? entry.longitude.toFixed(6) : entry.longitude) : '—'}</td></tr>`;
+        }).join('')}</tbody></table></div>`;
+        document.getElementById('refreshAttendance').addEventListener('click', loadAll);
+        document.getElementById('attSelectAll').addEventListener('change', (ev) => {
+          const checked = ev.target.checked;
+          document.querySelectorAll('.att-check').forEach((cb) => cb.checked = checked);
+        });
+        document.getElementById('deleteSelectedAtt').addEventListener('click', async () => {
+          const checked = Array.from(document.querySelectorAll('.att-check:checked')).map((cb) => cb.getAttribute('data-id')).filter(Boolean);
+          if (!checked.length) { showToast('No records selected'); return; }
+          if (!confirm(`Delete ${checked.length} attendance record(s)?`)) return;
+          for (const id of checked) {
+            try {
+              await fetch(`/api/attendance/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${localStorage.getItem('yatriToken')}` } });
+            } catch (err) { console.error('Delete attendance error', err); }
+          }
+          showToast('Deleted selected records');
+          loadAll();
+        });
+      } catch (e) { console.error('renderAttendance error:', e); }
+    }
+
+    function magnitude(values) {
+      return Math.sqrt(values.reduce((sum, value) => sum + Number(value || 0) * Number(value || 0), 0));
+    }
+
+    function movingAverage(values, windowSize = 5) {
+      return values.map((_, index) => {
+        const start = Math.max(0, index - windowSize + 1);
+        const slice = values.slice(start, index + 1);
+        return slice.reduce((sum, value) => sum + value, 0) / slice.length;
+      });
+    }
+
+    function motionInsights(samples, events) {
+      const latest = state.latest || {};
+      const imu = latest.imu || {};
+      const gps = latest.gps || {};
+      const accelG = magnitude([imu.accel_x, imu.accel_y, imu.accel_z]);
+      const gyroDps = magnitude([imu.gyro_x, imu.gyro_y, imu.gyro_z]);
+      const ordered = samples.slice().reverse();
+      const accelSeries = ordered.map((sample) => magnitude([sample.accel_x, sample.accel_y, sample.accel_z]));
+      const gyroSeries = ordered.map((sample) => magnitude([sample.gyro_x, sample.gyro_y, sample.gyro_z]));
+      const motionSeries = movingAverage(accelSeries.map((value) => Math.abs(value - 1)), 6);
+      const roughness = motionSeries.length ? motionSeries[motionSeries.length - 1] : Math.abs(accelG - 1);
+      const tilt = Math.max(Math.abs(Number(imu.roll || 0)), Math.abs(Number(imu.pitch || 0)));
+      const recentEventTypes = (events || []).slice(0, 20).map((event) => String(event.event_type || event.type || '').toLowerCase());
+      let score = 100;
+      score -= recentEventTypes.filter((type) => type.includes('crash')).length * 35;
+      score -= recentEventTypes.filter((type) => type.includes('brake') || type.includes('stop')).length * 8;
+      score -= recentEventTypes.filter((type) => type.includes('turn')).length * 6;
+      score -= recentEventTypes.filter((type) => type.includes('overspeed')).length * 10;
+      score -= Math.min(20, Math.max(0, accelG - 1.25) * 22);
+      score -= Math.min(12, Math.max(0, gyroDps - 80) * 0.08);
+      score = Math.max(0, Math.round(score));
+
+      let stateLabel = 'Stable';
+      if (accelG >= 2.8) stateLabel = 'Impact risk';
+      else if (tilt >= 55) stateLabel = 'Fall / heavy tilt';
+      else if (gyroDps >= 140) stateLabel = 'Aggressive turn';
+      else if (roughness >= 0.32) stateLabel = 'Rough road';
+      else if (Number(gps.speed_kmph || 0) >= 60) stateLabel = 'Moving fast';
+
+      return { imu, gps, accelG, gyroDps, roughness, tilt, score, stateLabel, accelSeries, gyroSeries, motionSeries };
+    }
+
+    function renderMotion(events) {
+      try {
+        const samples = Array.isArray(state.imuHistory) ? state.imuHistory.slice(0, 80) : [];
+        const evts = Array.isArray(events) ? events : [];
+        const insights = motionInsights(samples, evts);
+        const statsEl = document.getElementById('motionStats');
+        if (statsEl) {
+          statsEl.innerHTML = [
+            ['Safety Score', `${insights.score}/100`],
+            ['Motion State', insights.stateLabel],
+            ['Impact Load', `${insights.accelG.toFixed(2)} g`],
+            ['Turn Rate', `${insights.gyroDps.toFixed(0)} dps`],
+            ['Max Tilt', `${insights.tilt.toFixed(1)} deg`],
+            ['Road Vibration', insights.roughness.toFixed(3)]
+          ].map(([label, value]) => `<div class="motion-stat"><span class="label">${label}</span><div class="value">${value}</div></div>`).join('');
+        }
+
+        const motionEl = document.getElementById('motionTable');
+        if (motionEl) {
+          const derived = insights.stateLabel !== 'Stable'
+            ? [{ event_type: insights.stateLabel, timestamp: new Date().toISOString(), device_id: state.latest?.device_id || 'live' }]
+            : [];
+          const timeline = [...derived, ...evts].slice(0, 15);
+          motionEl.innerHTML = timeline.length ? `<div class="table-wrap"><table><thead><tr><th>Event</th><th>Timestamp</th><th>Device</th></tr></thead><tbody>${timeline.map((event) => `<tr><td>${event.event_type || 'motion'}</td><td>${event.timestamp ? new Date(event.timestamp).toLocaleString() : '—'}</td><td>${event.device_id || '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">No motion events yet.</div>';
+        }
+
+        const imuEl = document.getElementById('imuSnapshot');
+        if (imuEl) {
+          const imu = insights.imu || {};
+          imuEl.innerHTML = `<div class="motion-grid"><div class="motion-stat"><span class="label">Roll</span><div class="value">${Number(imu.roll || 0).toFixed(1)} deg</div></div><div class="motion-stat"><span class="label">Pitch</span><div class="value">${Number(imu.pitch || 0).toFixed(1)} deg</div></div><div class="motion-stat"><span class="label">Yaw / Heading</span><div class="value">${Number(imu.yaw || imu.heading || 0).toFixed(1)} deg</div></div></div><div class="metric"><span class="label">Accelerometer</span><div class="value">${Number(imu.accel_x || 0).toFixed(2)}, ${Number(imu.accel_y || 0).toFixed(2)}, ${Number(imu.accel_z || 0).toFixed(2)} g</div></div><div class="metric" style="margin-top:10px;"><span class="label">Gyroscope</span><div class="value">${Number(imu.gyro_x || 0).toFixed(1)}, ${Number(imu.gyro_y || 0).toFixed(1)}, ${Number(imu.gyro_z || 0).toFixed(1)} dps</div></div>`;
+        }
+        renderVehicle3d(insights.imu || {});
+        drawMotionChart(insights);
+      } catch (e) { console.error('renderMotion error:', e); }
+    }
+
+    function initVehicle3d() {
+      const stage = document.getElementById('vehicle3d');
+      if (!stage || !window.THREE) return null;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(38, stage.clientWidth / stage.clientHeight, 0.1, 100);
+      camera.position.set(0, 2.1, 6);
+      camera.lookAt(0, 0, 0);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(stage.clientWidth, stage.clientHeight);
+      stage.innerHTML = '';
+      stage.appendChild(renderer.domElement);
+
+      const vehicle = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.55, 1.25), new THREE.MeshStandardMaterial({ color: 0x55b5ff, roughness: 0.45, metalness: 0.15 }));
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.48, 1.05), new THREE.MeshStandardMaterial({ color: 0xe8f3ff, roughness: 0.3, metalness: 0.08 }));
+      cabin.position.set(-0.25, 0.52, 0);
+      vehicle.add(body, cabin);
+      const wheelMaterial = new THREE.MeshStandardMaterial({ color: 0x101827, roughness: 0.6 });
+      [[-1.05, -0.38, .72], [1.05, -0.38, .72], [-1.05, -0.38, -.72], [1.05, -0.38, -.72]].forEach(([x, y, z]) => {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.18, 24), wheelMaterial);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(x, y, z);
+        vehicle.add(wheel);
+      });
+      scene.add(vehicle);
+      const grid = new THREE.GridHelper(5, 8, 0x2f6c95, 0x20344b);
+      grid.position.y = -0.72;
+      scene.add(grid);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x0a1626, 1.25));
+      const key = new THREE.DirectionalLight(0xffffff, 1.3);
+      key.position.set(3, 5, 4);
+      scene.add(key);
+      vehicleScene = { stage, scene, camera, renderer, vehicle };
+      window.addEventListener('resize', resizeVehicle3d);
+      return vehicleScene;
+    }
+
+    function resizeVehicle3d() {
+      if (!vehicleScene) return;
+      const { stage, camera, renderer } = vehicleScene;
+      const width = stage.clientWidth || 320;
+      const height = stage.clientHeight || 220;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+      renderer.render(vehicleScene.scene, camera);
+    }
+
+    function renderVehicle3d(imu) {
+      const view = vehicleScene || initVehicle3d();
+      if (!view) return;
+      const roll = THREE.MathUtils.degToRad(Number(imu.roll || 0));
+      const pitch = THREE.MathUtils.degToRad(Number(imu.pitch || 0));
+      const yaw = THREE.MathUtils.degToRad(Number(imu.yaw || imu.heading || 0));
+      view.vehicle.rotation.set(pitch, yaw, -roll);
+      resizeVehicle3d();
+      view.renderer.render(view.scene, view.camera);
+    }
+
+    function drawMotionChart(insights) {
+      const canvas = document.getElementById('motionChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = (i / 4) * canvas.height;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+      if (!insights || !insights.accelSeries.length) {
+        ctx.fillStyle = 'rgba(134,165,195,0.85)';
+        ctx.font = '14px sans-serif';
+        ctx.fillText('Waiting for IMU data...', 18, 30);
+        return;
+      }
+      const series = [
+        { values: insights.accelSeries, color: '#55b5ff', scale: 3 },
+        { values: insights.gyroSeries, color: '#2ed573', scale: 220 },
+        { values: insights.motionSeries, color: '#ffb703', scale: 1 }
+      ];
+      const width = canvas.width - 34;
+      const height = canvas.height - 30;
+      const drawLine = ({ values, color, scale }) => {
+        const step = values.length > 1 ? width / (values.length - 1) : width;
+        ctx.beginPath();
+        values.forEach((value, index) => {
+          const x = 17 + index * step;
+          const normalized = Math.min(1, Math.max(0, Number(value || 0) / scale));
+          const y = 15 + height - normalized * height;
+          if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      };
+      series.forEach(drawLine);
+    }
+
+    function renderDevices(devices) {
+      try {
+        const devEl = document.getElementById('devicesTable');
+        if (!devEl) return;
+        const devs = Array.isArray(devices) ? devices : [];
+        devEl.innerHTML = devs.length ? `<div class="table-wrap"><table><thead><tr><th>Device</th><th>Status</th><th>MQTT</th><th>Last Seen</th></tr></thead><tbody>${devs.slice(0, 20).map((device) => `<tr><td>${device.device_name || device.device_id}</td><td><span class="pill">${device.vehicle_status || 'UNKNOWN'}</span></td><td>${device.mqtt_status || 'UNKNOWN'}</td><td>${device.last_seen_at ? new Date(device.last_seen_at).toLocaleString() : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">No devices connected.</div>';
+      } catch (e) { console.error('renderDevices error:', e); }
+    }
+
+    function renderMap(latest) {
+      try {
+        if (!window.L) return;
+        if (!map) {
+          const mapEl = document.getElementById('map');
+          if (!mapEl) return;
+          map = L.map('map').setView([27.7172, 85.3240], 13);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
+          const icon = L.divIcon({
+            html: '<div style="background:#55b5ff;border:3px solid #fff;border-radius:999px;width:14px;height:14px;box-shadow:0 0 12px rgba(85,181,255,.55)"></div>',
+            className: '',
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+          });
+          marker = L.marker([27.7172, 85.3240], { icon }).addTo(map);
+          polyline = L.polyline([], { color: '#55b5ff', weight: 4, opacity: 0.85 }).addTo(map);
+        }
+        const gps = latest?.gps || {};
+        const point = (gps.lat != null && gps.lon != null && !(Number(gps.lat) === 0 && Number(gps.lon) === 0))
+          ? [Number(gps.lat), Number(gps.lon)]
+          : lastKnownPoint;
+        if (!point) return;
+        lastKnownPoint = point;
+        const lastPoint = routePoints[routePoints.length - 1];
+        if (!lastPoint || lastPoint[0] !== point[0] || lastPoint[1] !== point[1]) {
+          routePoints.push(point);
+          if (routePoints.length > 200) routePoints.shift();
+        }
+        marker.setLatLng(point);
+        polyline.setLatLngs(routePoints);
+        map.panTo(point, { animate: true, duration: 0.25 });
+        setTimeout(() => map.invalidateSize(), 80);
+      } catch (e) { console.error('renderMap error:', e); }
+    }
+
+    function setConnectionStatus(status) {
+      const badge = document.getElementById('connectionBadge');
+      badge.textContent = status === 'online' ? 'connected' : 'offline';
+      badge.style.background = status === 'online' ? 'rgba(46,213,115,.16)' : 'rgba(255,92,122,.16)';
+      badge.style.borderColor = status === 'online' ? 'rgba(46,213,115,.24)' : 'rgba(255,92,122,.24)';
+      badge.style.color = status === 'online' ? '#c8ffd0' : '#ffd1dc';
+      badge.style.boxShadow = status === 'online' ? '0 0 16px rgba(46,213,115,.16)' : '0 0 16px rgba(255,92,122,.16)';
+    }
+
+    function hideRfidModal() {
+      document.getElementById('rfidModal').classList.add('hidden');
+      pendingRfid = null;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast.timeout);
+      showToast.timeout = setTimeout(() => toast.classList.add('hidden'), 2500);
+    }
+
+    // Initialize app immediately without login
+    console.log('Initializing YATRI dashboard');
+    connectSocket();
+    loadAll();
   </script>
 </body>
 </html>

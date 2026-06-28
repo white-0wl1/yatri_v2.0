@@ -5,7 +5,7 @@
   "idf.openOcdConfigs": [
     "board/esp32-wrover-kit-3.3v.cfg"
   ],
-  "idf.port": "/dev/tty.usbserial-0001",
+  "idf.port": "/dev/cu.usbserial-0001",
   "idf.toolsPath": "/Users/2bins/.espressif",
   "idf.customExtraVars": {
     "IDF_TARGET": "esp32"

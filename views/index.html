@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YatriTech Live Tracking</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #f5f7fa;
+      --panel: #ffffff;
+      --line: #dde2ea;
+      --muted: #7b8494;
+      --text: #2b3340;
+      --brand: #667eea;
+      --brand-2: #764ba2;
+      --good: #2e7d32;
+      --warn: #b26a00;
+      --bad: #c62828;
+      --info: #1565c0;
+      --shadow: 0 2px 10px rgba(24, 35, 52, 0.12);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    button { font: inherit; }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      height: 100vh;
+      min-height: 620px;
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      z-index: 3;
+    }
+
+    .topbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .drawer-toggle {
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--text);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand h1 { font-size: 22px; line-height: 1.1; }
+    .brand p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 999px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .badge.good { color: var(--good); background: #e8f5e9; }
+    .badge.warn { color: var(--warn); background: #fff8e1; }
+    .badge.bad { color: var(--bad); background: #ffebee; }
+    .badge.info { color: var(--info); background: #e3f2fd; }
+    .badge.neutral { color: #5f6673; background: #eef1f5; }
+
+    .error {
+      display: none;
+      background: #ffebee;
+      color: var(--bad);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      border: 1px solid #ffcdd2;
+    }
+
+    .section { margin-bottom: 16px; }
+
+    .section-title {
+      color: #626c7c;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 9px;
+      text-transform: uppercase;
+    }
+
+    .card {
+      background: #fbfcfe;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .status-card {
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color: white;
+      border: none;
+    }
+
+    .status-card .label,
+    .status-card .muted { color: rgba(255, 255, 255, 0.78); }
+    .status-card .value { color: white; }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    
+    .row:last-child { margin-bottom: 0; }
+    .label, .muted { color: var(--muted); font-weight: 500; }
+    .value { color: var(--text); font-weight: 800; text-align: right; overflow-wrap: anywhere; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .metric-value {
+      color: var(--brand);
+      font-size: 17px;
+      font-weight: 850;
+      overflow-wrap: anywhere;
+    }
+
+    .metric-unit {
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .health-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .health-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 10px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 6px;
+      max-height: 140px;
+      overflow: auto;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 8px;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .alert-feed,
+    .stream {
+      max-height: 220px;
+      overflow-y: auto;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .feed-item {
+      padding: 10px;
+      border-bottom: 1px solid #eef1f5;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .feed-item:last-child { border-bottom: none; }
+    .feed-time { color: var(--brand); font-weight: 800; margin-bottom: 2px; }
+
+    .orientation-card {
+      display: grid;
+      gap: 12px;
+    }
+
+    .orientation-stage {
+      display: grid;
+      place-items: center;
+      height: 150px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, rgba(221, 226, 234, 0.55) 1px, transparent 1px),
+        linear-gradient(rgba(221, 226, 234, 0.55) 1px, transparent 1px),
+        #ffffff;
+      background-size: 28px 28px;
+      perspective: 700px;
+      overflow: hidden;
+    }
+
+    .orientation-device {
+      position: relative;
+      width: 138px;
+      height: 76px;
+      border-radius: 8px;
+      border: 2px solid #223044;
+      background: linear-gradient(135deg, #f7fbff, #c9def5);
+      box-shadow: 0 16px 30px rgba(36, 49, 69, 0.18);
+      transform-style: preserve-3d;
+      transition: transform 0.35s ease;
+    }
+
+    .orientation-device::before {
+      content: "";
+      position: absolute;
+      inset: 13px 42px 30px 15px;
+      border-radius: 5px;
+      background: #1d9a8a;
+      box-shadow: 67px 0 0 #f0b84a;
+    }
+
+    .orientation-device::after {
+      content: "";
+      position: absolute;
+      right: -13px;
+      top: 25px;
+      border-left: 13px solid #223044;
+      border-top: 13px solid transparent;
+      border-bottom: 13px solid transparent;
+    }
+
+    .orientation-line {
+      position: absolute;
+      left: 16px;
+      right: 18px;
+      bottom: 15px;
+      height: 7px;
+      border-radius: 999px;
+      background: #223044;
+    }
+
+    .rfid-current {
+      display: grid;
+      gap: 9px;
+    }
+
+    .assign-form {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .assign-form input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font: inherit;
+      color: var(--text);
+      background: white;
+    }
+
+    .assign-form button {
+      border: 1px solid var(--brand);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: white;
+      background: var(--brand);
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .assign-form button:disabled {
+      border-color: var(--line);
+      background: #d6dae3;
+      cursor: not-allowed;
+    }
+
+    .portal-form {
+      display: grid;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .portal-form input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font: inherit;
+      color: var(--text);
+      background: white;
+    }
+
+    .portal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .portal-actions button {
+      border: 1px solid var(--brand);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: white;
+      background: var(--brand);
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .portal-message {
+      min-width: 0;
+      color: var(--muted);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .rfid-list {
+      display: grid;
+      gap: 8px;
+      max-height: 180px;
+      overflow: auto;
+    }
+
+    .rfid-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      padding: 9px 10px;
+      font-size: 12px;
+    }
+
+    .rfid-card strong,
+    .rfid-card span {
+      overflow-wrap: anywhere;
+    }
+
+    .rfid-card span {
+      color: var(--muted);
+    }
+
+    .main {
+      position: relative;
+      min-width: 0;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    .map-wrapper {
+      position: relative;
+      min-width: 0;
+      background: white;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      min-height: 420px;
+      z-index: 1;
+    }
+
+    .map-panel {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: min(340px, calc(100% - 36px));
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+      z-index: 1000;
+      backdrop-filter: blur(8px);
+    }
+
+    .map-panel h2 {
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: white;
+      border-top: 1px solid var(--line);
+      z-index: 20;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .bottom-nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      padding: 10px 4px;
+    }
+
+    .bottom-nav a.active { color: var(--brand); }
+
+    @media (max-width: 1024px) {
+      body { overflow: auto; }
+      .app-shell {
+        display: block;
+        height: auto;
+        min-height: 100vh;
+      }
+      .topbar { display: flex; }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: min(380px, 86vw);
+        height: 100vh;
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+      }
+      body.drawer-open .sidebar { transform: translateX(0); }
+      .main { min-height: calc(100vh - 57px); }
+      #map { height: calc(100vh - 57px); }
+      .map-panel { top: 74px; }
+    }
+
+    @media (max-width: 640px) {
+      body { padding-bottom: 52px; }
+      .brand h1 { font-size: 18px; }
+      .metric-grid { grid-template-columns: repeat(2, minmax(130px, 1fr)); }
+      .sidebar { width: 100vw; }
+      .map-panel {
+        left: 10px;
+        right: 10px;
+        top: auto;
+        bottom: 64px;
+        width: auto;
+        max-height: 44vh;
+        overflow-y: auto;
+      }
+      #map { height: calc(100vh - 109px); min-height: 460px; }
+      .bottom-nav { display: grid; }
+      .timeline-item { grid-template-columns: 64px 1fr; }
+      .assign-form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <button class="drawer-toggle" id="drawer-toggle" type="button">Menu</button>
+    <strong>YatriTech Live</strong>
+    <span class="badge neutral" id="top-status">Loading</span>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <div class="brand">
+          <h1>YatriTech</h1>
+          <p>School-bus live tracking</p>
+        </div>
+        <span class="badge neutral" id="status">Connecting</span>
+      </div>
+
+      <div class="error" id="error"></div>
+
+      <section class="section">
+        <div class="section-title">Vehicle Status</div>
+        <div class="card status-card" id="vehicle-card">
+          <div class="row"><span class="label">Bus</span><span class="value" id="bus-id">--</span></div>
+          <div class="row"><span class="label">Status</span><span class="value" id="vehicle-status">--</span></div>
+          <div class="row"><span class="label">Last Seen</span><span class="value" id="last-seen">--</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Live GPS</div>
+        <div class="metric-grid">
+          <div class="metric"><div class="metric-label">Latitude</div><div class="metric-value" id="lat">--</div></div>
+          <div class="metric"><div class="metric-label">Longitude</div><div class="metric-value" id="lon">--</div></div>
+          <div class="metric"><div class="metric-label">Speed</div><div class="metric-value" id="speed">--</div><div class="metric-unit">km/h</div></div>
+          <div class="metric"><div class="metric-label">Heading</div><div class="metric-value" id="heading">--</div><div class="metric-unit">degrees</div></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Active Trip</div>
+        <div class="card">
+          <div class="row"><span class="label">Trip ID</span><span class="value" id="trip-id">--</span></div>
+          <div class="row"><span class="label">School</span><span class="value" id="school-id">--</span></div>
+          <div class="row"><span class="label">Firmware</span><span class="value" id="firmware">--</span></div>
+          <div class="row"><span class="label">Packet Seq.</span><span class="value" id="sequence">--</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Component Health</div>
+        <div class="health-list" id="health-list"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Power & Network</div>
+        <div class="card">
+          <div class="row"><span class="label">Power Mode</span><span class="value" id="power-mode">--</span></div>
+          <div class="row"><span class="label">Battery</span><span class="value" id="battery">--</span></div>
+          <div class="row"><span class="label">Cloud</span><span class="value" id="network">--</span></div>
+          <div class="row"><span class="label">GPS Fix</span><span class="value" id="gps-fix">--</span></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Wi-Fi Portal</div>
+        <div class="card">
+          <div class="row"><span class="label">Saved SSID</span><span class="value" id="wifi-saved-ssid">--</span></div>
+          <div class="row"><span class="label">Password</span><span class="value" id="wifi-password-set">--</span></div>
+          <div class="row"><span class="label">Command Topic</span><span class="value" id="wifi-command-topic">--</span></div>
+          <form class="portal-form" id="wifi-portal-form">
+            <input id="wifi-ssid-input" type="text" maxlength="32" autocomplete="off" placeholder="Wi-Fi SSID" aria-label="Wi-Fi SSID">
+            <input id="wifi-password-input" type="password" maxlength="64" autocomplete="new-password" placeholder="Wi-Fi password" aria-label="Wi-Fi password">
+            <div class="portal-actions">
+              <span class="portal-message" id="wifi-command-status">--</span>
+              <button type="submit">Send</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">IMU Motion</div>
+        <div class="metric-grid">
+          <div class="metric"><div class="metric-label">Accel X</div><div class="metric-value" id="accel-x">--</div></div>
+          <div class="metric"><div class="metric-label">Accel Y</div><div class="metric-value" id="accel-y">--</div></div>
+          <div class="metric"><div class="metric-label">Accel Z</div><div class="metric-value" id="accel-z">--</div></div>
+          <div class="metric"><div class="metric-label">Accel Total</div><div class="metric-value" id="accel-total">--</div><div class="metric-unit">g</div></div>
+          <div class="metric"><div class="metric-label">Gyro Total</div><div class="metric-value" id="gyro-total">--</div><div class="metric-unit">deg/s</div></div>
+          <div class="metric"><div class="metric-label">Event</div><div class="metric-value" id="event-type">--</div></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">MPU Orientation</div>
+        <div class="card orientation-card">
+          <div class="orientation-stage">
+            <div class="orientation-device" id="orientation-device">
+              <div class="orientation-line"></div>
+            </div>
+          </div>
+          <div class="metric-grid">
+            <div class="metric"><div class="metric-label">Roll</div><div class="metric-value" id="roll">--</div><div class="metric-unit">degrees</div></div>
+            <div class="metric"><div class="metric-label">Pitch</div><div class="metric-value" id="pitch">--</div><div class="metric-unit">degrees</div></div>
+            <div class="metric"><div class="metric-label">Yaw</div><div class="metric-value" id="yaw">--</div><div class="metric-unit">degrees</div></div>
+            <div class="metric"><div class="metric-label">Tilt</div><div class="metric-value" id="tilt">--</div><div class="metric-unit">degrees</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">RFID Cards</div>
+        <div class="card rfid-current">
+          <div class="row"><span class="label">Latest Card</span><span class="value" id="rfid-latest-name">--</span></div>
+          <div class="row"><span class="label">UID</span><span class="value" id="rfid-latest-uid">--</span></div>
+          <div class="row"><span class="label">Scanned</span><span class="value" id="rfid-latest-time">--</span></div>
+          <form class="assign-form" id="rfid-assign-form">
+            <input id="rfid-name-input" type="text" maxlength="80" autocomplete="off" placeholder="Student name" aria-label="Student name">
+            <button id="rfid-save-button" type="submit" disabled>Save</button>
+          </form>
+        </div>
+        <div class="rfid-list" id="rfid-card-list">
+          <div class="feed-item">Waiting for card scans...</div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Moving vs Parked Timeline</div>
+        <div class="timeline" id="timeline">
+          <div class="feed-item">Waiting for telemetry...</div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Event Alert Feed</div>
+        <div class="alert-feed" id="alerts">
+          <div class="feed-item">No active alerts.</div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Live Stream</div>
+        <div class="stream" id="stream">
+          <div class="feed-item">Waiting for data...</div>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div class="map-wrapper">
+        <div id="map"></div>
+        <div class="map-panel">
+          <h2>Live Map Status</h2>
+          <div class="row"><span class="label">Bus</span><span class="value" id="map-bus">--</span></div>
+          <div class="row"><span class="label">Status</span><span class="value" id="map-status">--</span></div>
+          <div class="row"><span class="label">Last GPS</span><span class="value" id="map-gps">--</span></div>
+          <div class="row"><span class="label">Speed</span><span class="value" id="map-speed">--</span></div>
+          <div class="row"><span class="label">Time</span><span class="value" id="map-heartbeat">--</span></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="bottom-nav">
+    <a href="#" class="active">Tracking</a>
+    <a href="#">Buses</a>
+    <a href="#">Alerts</a>
+    <a href="#">Settings</a>
+  </nav>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    const API_URL = window.location.port === '3000'
+      ? '/api'
+      : 'http://localhost:3000/api';
+    let map;
+    let marker;
+    let polyline;
+    let locationHistory = [];
+
+    window.addEventListener('load', () => {
+      if (window.L) {
+        map = L.map('map').setView([27.7172, 85.3240], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap',
+          maxZoom: 19
+        }).addTo(map);
+        polyline = L.polyline([], { color: '#667eea', weight: 3, opacity: 0.75 }).addTo(map);
+      } else {
+        document.getElementById('map').innerHTML = '<div class="feed-item">Map unavailable. Telemetry panels are still live.</div>';
+      }
+
+      document.getElementById('drawer-toggle').addEventListener('click', () => {
+        document.body.classList.toggle('drawer-open');
+        if (map) setTimeout(() => map.invalidateSize(), 220);
+      });
+
+      document.getElementById('rfid-assign-form').addEventListener('submit', assignLatestRfidName);
+      document.getElementById('wifi-portal-form').addEventListener('submit', saveWifiPortal);
+
+      fetchData();
+      setInterval(fetchData, 2000);
+    });
+
+    async function fetchData() {
+      try {
+        const [latestRes, statusRes, historyRes, alertsRes, rfidRes, wifiRes] = await Promise.all([
+          fetch(`${API_URL}/latest`),
+          fetch(`${API_URL}/status`),
+          fetch(`${API_URL}/history`),
+          fetch(`${API_URL}/alerts`),
+          fetch(`${API_URL}/rfid`),
+          fetch(`${API_URL}/wifi`)
+        ]);
+        const latest = await latestRes.json();
+        const status = await statusRes.json();
+        const history = await historyRes.json();
+        const alerts = await alertsRes.json();
+        const rfid = await rfidRes.json();
+        const wifi = await wifiRes.json();
+
+      if (latest.gps || latest.imu || rfid.latest || wifi) {
+        updateUI(latest, status, history, alerts, rfid, wifi);
+        updateMap(latest);
+          hideError();
+        } else {
+          setStatusBadge('Waiting', 'neutral');
+        }
+      } catch (err) {
+        console.error(err);
+        setStatusBadge('Offline', 'bad');
+        showError('Cannot connect to backend on localhost:3000');
+      }
+    }
+
+    function updateUI(data, status, history, alerts, rfid, wifi) {
+      const gps = data.gps || {};
+      const imu = data.imu || {};
+      const component = data.component_status || {};
+      const statusText = status.vehicleStatus || data.vehicle_status || 'UNKNOWN';
+      const badgeTone = statusTone(statusText);
+      setStatusBadge(statusText, badgeTone);
+
+      text('bus-id', data.bus_id || '--');
+      text('vehicle-status', statusText);
+      text('last-seen', formatRelative(status.lastSeen || data.last_seen_iso || data.timestamp));
+      text('lat', formatNumber(gps.lat, 6));
+      text('lon', formatNumber(gps.lon, 6));
+      text('speed', formatNumber(data.speed_kmph ?? gps.speed_kmph, 1));
+      text('heading', formatNumber(data.heading ?? gps.heading, 0));
+      text('trip-id', data.trip_id || '--');
+      text('school-id', data.school_id || '--');
+      text('firmware', data.firmware_version || '--');
+      text('sequence', data.sequence_number ?? '--');
+      text('power-mode', powerModeFromStatus(statusText));
+      text('battery', data.battery_voltage == null ? '--' : `${formatNumber(data.battery_voltage, 2)} V`);
+      text('network', status.networkStatus || data.network_status || '--');
+      text('gps-fix', gpsFixText(data));
+
+      const ax = numberOrZero(imu.accel?.x);
+      const ay = numberOrZero(imu.accel?.y);
+      const az = numberOrZero(imu.accel?.z);
+      const gx = numberOrZero(imu.gyro?.x);
+      const gy = numberOrZero(imu.gyro?.y);
+      const gz = numberOrZero(imu.gyro?.z);
+      text('accel-x', ax.toFixed(2));
+      text('accel-y', ay.toFixed(2));
+      text('accel-z', az.toFixed(2));
+      text('accel-total', Math.sqrt(ax * ax + ay * ay + az * az).toFixed(2));
+      text('gyro-total', Math.sqrt(gx * gx + gy * gy + gz * gz).toFixed(1));
+      text('event-type', data.event?.active ? data.event.type : 'NONE');
+      updateOrientation(ax, ay, az, data.heading ?? gps.heading);
+
+      text('map-bus', data.bus_id || '--');
+      text('map-status', statusText);
+      text('map-gps', `${data.gps_last_known ? 'Last known: ' : ''}${formatNumber(gps.lat, 5)}, ${formatNumber(gps.lon, 5)}`);
+      text('map-speed', `${formatNumber(data.speed_kmph ?? gps.speed_kmph, 1)} km/h`);
+      text('map-heartbeat', formatRelative(status.lastSeen || data.last_seen_iso || data.timestamp));
+
+      renderHealth(component);
+      renderTimeline(history);
+      renderStream(history);
+      renderAlerts(alerts);
+      renderRfid(rfid);
+      renderWifiPortal(wifi || status.wifiPortal);
+    }
+
+    function updateMap(data) {
+      const lat = numberOrZero(data.gps?.lat);
+      const lon = numberOrZero(data.gps?.lon);
+      if (!map) return;
+      if (lat === 0 && lon === 0) {
+        text('map-gps', 'No valid GPS fix');
+        return;
+      }
+      text('map-gps', `${data.gps_last_known ? 'Last known: ' : ''}${formatNumber(lat, 5)}, ${formatNumber(lon, 5)}`);
+
+      const latLng = [lat, lon];
+      if (marker) {
+        marker.setLatLng(latLng);
+      } else {
+        marker = L.marker(latLng).addTo(map);
+      }
+
+      if (data.gps_valid) {
+        locationHistory.push(latLng);
+        if (locationHistory.length > 100) locationHistory.shift();
+        polyline.setLatLngs(locationHistory);
+      }
+      map.panTo(latLng, { animate: true, duration: 0.4 });
+    }
+
+    function renderHealth(component) {
+      const items = [
+        ['GPS', component.gps],
+        ['IMU', component.imu],
+        ['RFID', component.rfid],
+        ['Wi-Fi', component.wifi],
+        ['MQTT / Cloud', component.mqtt_or_cloud]
+      ];
+      document.getElementById('health-list').innerHTML = items.map(([name, value]) => `
+        <div class="health-item">
+          <strong>${name}</strong>
+          <span class="badge ${componentTone(value)}">${value || 'UNKNOWN'}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderTimeline(history) {
+      const rows = (history || []).slice(0, 8).map(item => `
+        <div class="timeline-item">
+          <strong>${formatTime(item.last_seen_iso || item.received_at || item.timestamp)}</strong>
+          <span>${item.vehicle_status || 'UNKNOWN'} · ${formatNumber(item.speed_kmph ?? item.gps?.speed_kmph, 1)} km/h</span>
+        </div>
+      `);
+      document.getElementById('timeline').innerHTML = rows.length ? rows.join('') : '<div class="feed-item">Waiting for telemetry...</div>';
+    }
+
+    function renderStream(history) {
+      const rows = (history || []).slice(0, 10).map(item => `
+        <div class="feed-item">
+          <div class="feed-time">${formatTime(item.last_seen_iso || item.received_at || item.timestamp)} · ${item.vehicle_status || 'UNKNOWN'}</div>
+          <div>${formatNumber(item.gps?.lat, 5)}, ${formatNumber(item.gps?.lon, 5)} · ${formatNumber(item.speed_kmph ?? item.gps?.speed_kmph, 1)} km/h</div>
+        </div>
+      `);
+      document.getElementById('stream').innerHTML = rows.length ? rows.join('') : '<div class="feed-item">Waiting for data...</div>';
+    }
+
+    function renderAlerts(alerts) {
+      const rows = (alerts || []).slice(0, 8).map(alert => `
+        <div class="feed-item">
+          <div class="feed-time">${formatTime(alert.timestamp)} · ${alert.type}</div>
+          <div>${alert.bus_id || 'Bus'} · ${formatNumber(alert.speed_kmph, 1)} km/h</div>
+        </div>
+      `);
+      document.getElementById('alerts').innerHTML = rows.length ? rows.join('') : '<div class="feed-item">No active alerts.</div>';
+    }
+
+    async function assignLatestRfidName(event) {
+      event.preventDefault();
+      const input = document.getElementById('rfid-name-input');
+      const uid = input.dataset.uid;
+      const name = input.value.trim();
+      if (!uid || !name) return;
+
+      try {
+        const response = await fetch(`${API_URL}/rfid`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid, name })
+        });
+        if (!response.ok) throw new Error('RFID assignment failed');
+        const snapshot = await response.json();
+        input.value = '';
+        renderRfid(snapshot);
+        hideError();
+      } catch (err) {
+        console.error(err);
+        showError('Could not save RFID card name');
+      }
+    }
+
+    async function saveWifiPortal(event) {
+      event.preventDefault();
+      const ssidInput = document.getElementById('wifi-ssid-input');
+      const passwordInput = document.getElementById('wifi-password-input');
+      const ssid = ssidInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!ssid || password.length < 8) {
+        text('wifi-command-status', 'SSID and 8+ character password required');
+        return;
+      }
+
+      text('wifi-command-status', 'Sending...');
+      try {
+        const response = await fetch(`${API_URL}/wifi`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ssid, password })
+        });
+        if (!response.ok) throw new Error('Wi-Fi portal save failed');
+        const snapshot = await response.json();
+        passwordInput.value = '';
+        renderWifiPortal(snapshot);
+        hideError();
+      } catch (err) {
+        console.error(err);
+        text('wifi-command-status', 'Could not send Wi-Fi settings');
+      }
+    }
+
+    function updateOrientation(ax, ay, az, heading) {
+      const roll = Math.atan2(ay, az) * 180 / Math.PI;
+      const pitch = Math.atan2(-ax, Math.sqrt(ay * ay + az * az)) * 180 / Math.PI;
+      const yaw = numberOrZero(heading);
+      const tilt = Math.sqrt(roll * roll + pitch * pitch);
+
+      text('roll', formatNumber(roll, 0));
+      text('pitch', formatNumber(pitch, 0));
+      text('yaw', formatNumber(yaw, 0));
+      text('tilt', formatNumber(tilt, 0));
+
+      const device = document.getElementById('orientation-device');
+      const safeRoll = clamp(roll, -65, 65);
+      const safePitch = clamp(pitch, -65, 65);
+      const safeYaw = clamp(yaw, 0, 360);
+      device.style.transform = `rotateZ(${safeYaw}deg) rotateX(${safePitch}deg) rotateY(${safeRoll}deg)`;
+    }
+
+    function renderRfid(snapshot = {}) {
+      const latest = snapshot.latest;
+      const cards = snapshot.cards || [];
+      const input = document.getElementById('rfid-name-input');
+      const saveButton = document.getElementById('rfid-save-button');
+
+      if (latest) {
+        text('rfid-latest-name', latest.name || 'Unassigned');
+        text('rfid-latest-uid', latest.uid);
+        text('rfid-latest-time', formatRelative(latest.timestamp));
+        input.dataset.uid = latest.uid;
+        input.placeholder = latest.name ? `Rename ${latest.name}` : 'Student name';
+        saveButton.disabled = false;
+      } else {
+        text('rfid-latest-name', '--');
+        text('rfid-latest-uid', '--');
+        text('rfid-latest-time', '--');
+        delete input.dataset.uid;
+        saveButton.disabled = true;
+      }
+
+      const rows = cards.slice(0, 8).map(card => `
+        <div class="rfid-card">
+          <div>
+            <strong>${escapeHtml(card.name || 'Unassigned')}</strong><br>
+            <span>${escapeHtml(card.uid)}</span>
+          </div>
+          <span>${formatRelative(card.lastSeen || card.updatedAt || card.firstSeen)}</span>
+        </div>
+      `);
+      document.getElementById('rfid-card-list').innerHTML = rows.length ? rows.join('') : '<div class="feed-item">Waiting for card scans...</div>';
+    }
+
+    function renderWifiPortal(snapshot = {}) {
+      const command = snapshot.latestCommand;
+      const ssidInput = document.getElementById('wifi-ssid-input');
+      text('wifi-saved-ssid', snapshot.ssid || '--');
+      text('wifi-password-set', snapshot.passwordSet ? 'Saved' : 'Not saved');
+      text('wifi-command-topic', snapshot.commandTopic || '--');
+
+      if (snapshot.ssid && !ssidInput.value) {
+        ssidInput.value = snapshot.ssid;
+      }
+
+      if (!command) {
+        text('wifi-command-status', 'Ready');
+      } else if (command.error) {
+        text('wifi-command-status', command.error);
+      } else if (command.published) {
+        text('wifi-command-status', `Sent ${formatRelative(command.publishedAt || command.timestamp)}`);
+      } else {
+        text('wifi-command-status', 'Saved locally, MQTT offline');
+      }
+    }
+
+    function setStatusBadge(label, tone) {
+      const html = label || 'UNKNOWN';
+      const className = `badge ${tone || 'neutral'}`;
+      const sidebarBadge = document.getElementById('status');
+      const topBadge = document.getElementById('top-status');
+      sidebarBadge.className = className;
+      topBadge.className = className;
+      sidebarBadge.textContent = html;
+      topBadge.textContent = html;
+    }
+
+    function statusTone(status) {
+      if (status === 'MOVING') return 'good';
+      if (status === 'PARKED' || status === 'IDLE') return 'info';
+      if (status === 'EVENT_ACTIVE') return 'bad';
+      if (status === 'GPS_LOST' || status === 'OFFLINE') return 'warn';
+      return 'neutral';
+    }
+
+    function componentTone(status) {
+      if (['ACTIVE', 'CONNECTED'].includes(status)) return 'good';
+      if (['LOW_POWER', 'SLEEPING', 'RETRYING'].includes(status)) return 'warn';
+      if (['ERROR', 'OFF', 'DISCONNECTED'].includes(status)) return 'bad';
+      return 'neutral';
+    }
+
+    function powerModeFromStatus(status) {
+      if (status === 'PARKED') return 'Low power parked';
+      if (status === 'IDLE') return 'Reduced telemetry';
+      if (status === 'EVENT_ACTIVE') return 'Event capture';
+      if (status === 'OFFLINE') return 'Offline preserve';
+      if (status === 'GPS_LOST') return 'GPS recovery';
+      return 'Trip active';
+    }
+
+    function gpsFixText(data) {
+      const sats = data.gps?.satellites;
+      const quality = data.gps?.fix_quality;
+      if (!data.gps_valid) return `No valid fix · ${sats ?? '--'} sats · Q${quality ?? '--'}`;
+      return `${sats ?? '--'} sats · Q${quality ?? '--'}`;
+    }
+
+    function text(id, value) {
+      document.getElementById(id).textContent = value;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function hideError() {
+      const el = document.getElementById('error');
+      el.textContent = '';
+      el.style.display = 'none';
+    }
+
+    function numberOrZero(value) {
+      const numeric = Number(value);
+      return Number.isFinite(numeric) ? numeric : 0;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[char]));
+    }
+
+    function formatNumber(value, digits) {
+      const numeric = Number(value);
+      return Number.isFinite(numeric) ? numeric.toFixed(digits) : '--';
+    }
+
+    function timestampToDate(value) {
+      if (!value) return null;
+      if (typeof value === 'string') {
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? null : date;
+      }
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return null;
+      return new Date(numeric < 1000000000000 ? numeric * 1000 : numeric);
+    }
+
+    function formatTime(value) {
+      const date = timestampToDate(value);
+      return date ? date.toLocaleTimeString() : '--';
+    }
+
+    function formatRelative(value) {
+      const date = timestampToDate(value);
+      if (!date) return '--';
+      const seconds = Math.max(0, Math.round((Date.now() - date.getTime()) / 1000));
+      if (seconds < 5) return 'just now';
+      if (seconds < 60) return `${seconds}s ago`;
+      const minutes = Math.round(seconds / 60);
+      if (minutes < 60) return `${minutes}m ago`;
+      return date.toLocaleString();
+    }
+  </script>
+</body>
+</html>

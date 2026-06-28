@@ -1,3 +1,30 @@
-idf_component_register(SRCS "main.c"
-                    INCLUDE_DIRS "."
-                    REQUIRES esp_driver_uart esp_driver_i2c esp_wifi esp_netif nvs_flash esp_event)
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "sensors/gps.c"
+        "sensors/imu_mpu6050.c"
+        "sensors/rfid_rc522.c"
+        "telemetry/telemetry_packet.c"
+        "network/network_manager.c"
+        "power/power_manager.c"
+    INCLUDE_DIRS
+        "."
+        "config"
+        "sensors"
+        "telemetry"
+        "network"
+        "power"
+    REQUIRES
+        esp_driver_uart
+        esp_driver_i2c
+        esp_driver_gpio
+        esp_driver_spi
+        esp_wifi
+        esp_netif
+        esp_pm
+        esp_http_server
+        lwip
+        nvs_flash
+        esp_event
+        mqtt
+)

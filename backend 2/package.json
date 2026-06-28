@@ -1,7 +1,25 @@
 {
+  "name": "yatri-backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "start:local-broker": "YATRI_MQTT_URI=mqtt://localhost:1883 node src/server.js",
+    "start:hivemq": "YATRI_MQTT_URI=mqtt://broker.hivemq.com:1883 node src/server.js"
+  },
   "dependencies": {
+    "bcryptjs": "^2.4.2",
     "cors": "^2.8.6",
+    "dotenv": "^16.4.1",
+    "exceljs": "^4.4.0",
     "express": "^5.2.1",
-    "mqtt": "^5.15.1"
+    "express-rate-limit": "^7.1.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.1",
+    "mongoose": "^8.9.5",
+    "mqtt": "^5.15.1",
+    "pdfkit": "^0.17.0",
+    "socket.io": "^4.1.3"
   }
 }
